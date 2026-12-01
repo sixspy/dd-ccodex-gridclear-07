@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from auth import AuthHeader, require_trader_or_dispatcher, require_user
-from db import connect, now_iso, write_audit
+from db import connect, now_iso, sealed_snapshot_for_period, write_audit
 
 router = APIRouter(tags=["market"])
 
@@ -146,10 +146,22 @@ def period_dashboard(period_id: int, authorization: AuthHeader):
                WHERE period_id=? AND entry_kind='formal'""",
             (period_id,),
         ).fetchone()["s"]
+        sealed = sealed_snapshot_for_period(conn, period_id)
+        # 假绿扑灭：权威边际价锚定封存快照；仅待封存快照可改（真绿）
+        editable = bool(snap and snap["snapshot_status"] == "pending_seal")
+        if sealed:
+            authoritative = sealed["marginal_price"]
+        elif editable:
+            authoritative = snap["marginal_price"]
+        else:
+            authoritative = None
     return {
         "period": dict(per),
         "gate_state": gate["state"] if gate else "open",
         "congestion_locked": bool(lock and lock["locked"]),
         "latest_snapshot": dict(snap) if snap else None,
+        "sealed_snapshot": dict(sealed) if sealed else None,
+        "marginal_price_editable": editable,
+        "authoritative_marginal_price": authoritative,
         "formal_settlement_mwh": formal_sum,
     }

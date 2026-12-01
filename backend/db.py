@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -10,7 +11,8 @@ from models import PRODUCT, SKELETON, STUB_MODULES, TABLES
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-DB_PATH = DATA / "gridclear.db"
+# 默认现网库文件不动；压迫脚本可用 GRIDCLEAR_DB_PATH 指向临时库
+DB_PATH = Path(os.environ.get("GRIDCLEAR_DB_PATH", str(DATA / "gridclear.db")))
 FIXTURES = ROOT / "fixtures"
 FRONTEND = ROOT / "frontend"
 

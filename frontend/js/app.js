@@ -109,6 +109,7 @@ createApp({
       quantity_mwh: 40,
     });
     const imbForm = ref({ period_id: 0, assessed_mwh: 5, penalty_yuan: 1200 });
+    const priceForm = ref({ new_price: 0, reason: "" });
 
     const canDispatch = computed(() => role.value === "dispatcher");
     const canTrade = computed(() => role.value === "trader" || role.value === "dispatcher");
@@ -116,11 +117,17 @@ createApp({
     const boardKpis = computed(() => {
       if (!board.value) return [];
       const snap = board.value.latest_snapshot;
+      const authPrice = board.value.authoritative_marginal_price;
       return [
         { label: "申报闸", value: board.value.gate_state === "closed" ? "已关闸" : "开放" },
-        { label: "边际电价", value: snap ? snap.marginal_price : "—" },
+        { label: "边际电价(权威)", value: authPrice === null || authPrice === undefined ? "—" : authPrice },
         { label: "出清量 MWh", value: snap ? snap.total_cleared_mwh : "—" },
-        { label: "快照状态", value: snap ? snap.snapshot_status : "无" },
+        {
+          label: "快照状态",
+          value: snap
+            ? snap.snapshot_status + (board.value.marginal_price_editable ? "·可改价" : "·禁改价")
+            : "无",
+        },
         { label: "正式结算", value: board.value.formal_settlement_mwh + " MWh" },
         { label: "阻塞锁", value: board.value.congestion_locked ? "已锁定" : "未锁定" },
       ];
@@ -294,7 +301,22 @@ createApp({
         );
         if (!snaps.length) throw new Error("无可封存快照");
         await api.sealSnapshot(snaps[0].id);
-        flashOk("出清快照已封存");
+        flashOk("出清快照已封存，边际价禁改");
+        await refreshAll();
+      } catch (e) {
+        flashErr(e);
+      }
+    }
+    async function doEditPrice() {
+      try {
+        if (!board.value || !board.value.marginal_price_editable) {
+          throw new Error("非待封存真绿，边际价禁改");
+        }
+        await api.editMarginalPrice(board.value.latest_snapshot.id, {
+          new_price: priceForm.value.new_price,
+          reason: priceForm.value.reason,
+        });
+        flashOk("边际价已改（单写口留痕）");
         await refreshAll();
       } catch (e) {
         flashErr(e);
@@ -417,6 +439,8 @@ createApp({
       doFormalRun,
       doTrialRun,
       doSealLatest,
+      doEditPrice,
+      priceForm,
       doPostFormal,
       doPromote,
       submitBid,

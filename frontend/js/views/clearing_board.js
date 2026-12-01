@@ -13,6 +13,17 @@ export const clearingBoardView = `
   <div class="kpi-grid" v-if="board">
     <motion-card v-for="k in boardKpis" :key="k.label" :label="k.label" :value="k.value"/>
   </div>
+  <div class="price-edit-bar" v-if="board">
+    <form v-if="canDispatch && board.marginal_price_editable" class="bid-form" @submit.prevent="doEditPrice">
+      <h4>改边际价（待封存真绿 · 单写口）</h4>
+      <input v-model.number="priceForm.new_price" type="number" step="0.01" min="0" placeholder="新边际价 元/MWh"/>
+      <input v-model="priceForm.reason" placeholder="改价事由"/>
+      <button class="btn accent">提交改价</button>
+    </form>
+    <p class="pill locked" v-if="board.sealed_snapshot">
+      已封存 · 边际价禁改（封存于 {{ board.sealed_snapshot.sealed_at }}，改价一律 409）
+    </p>
+  </div>
   <svg class="merit-svg" viewBox="0 0 480 200" v-if="meritPolyline">
     <polyline :points="meritPolyline" fill="none" stroke="#48f2b5" stroke-width="2"/>
   </svg>

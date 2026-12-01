@@ -42,6 +42,8 @@ export function createApi(tokenRef) {
     runClearing: (payload) => request("/api/clearings/run", { method: "POST", body: payload }),
     snapshots: () => request("/api/snapshots"),
     sealSnapshot: (id) => request(`/api/snapshots/${id}/seal`, { method: "POST" }),
+    editMarginalPrice: (id, payload) =>
+      request(`/api/snapshots/${id}/marginal_price`, { method: "POST", body: payload }),
     ledger: () => request("/api/settlements/ledger"),
     postFormal: (periodId) =>
       request("/api/settlements/post_formal", { method: "POST", body: { period_id: periodId } }),
